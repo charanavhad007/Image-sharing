@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Image Sharing</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10131b;color:#f4f6fb;font:16px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}.wrap{max-width:760px;margin:auto;padding:22px 16px 40px}h1{font-size:27px;margin:4px 0 6px}.muted{color:#aeb7c8;font-size:14px;line-height:1.5}.panel{background:#191f2b;border:1px solid #30394a;border-radius:16px;padding:16px;margin-top:16px}.item{border:1px solid #354052;border-radius:12px;padding:12px;margin:12px 0;background:#141a24}.field{display:block;margin:10px 0 6px;color:#cbd3e1;font-size:13px}input,textarea{width:100%;padding:12px;border:1px solid #465267;border-radius:9px;background:#0e131c;color:white;font:inherit}textarea{min-height:64px;resize:vertical}button{border:0;border-radius:10px;padding:11px 15px;background:#277bdb;color:white;font-weight:650;font-size:15px;margin:6px 6px 0 0}button.secondary{background:#303b4d}button:disabled{opacity:.5}.preview img{display:block;max-width:100%;max-height:420px;object-fit:contain;margin:10px auto;border-radius:10px}.caption{white-space:pre-wrap;text-align:center;margin:8px 0 16px}.qrbox{text-align:center}.qrbox img{width:220px;height:220px;background:white;padding:8px;border-radius:12px;max-width:100%}.notice{background:#382d16;border:1px solid #705a27;color:#ffe2a0;border-radius:10px;padding:12px;font-size:13px;line-height:1.5;margin-top:14px}.small{font-size:12px;color:#aeb7c8}.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Image Sharing</h1>
+<div class="muted">Add publicly accessible image links and captions. The QR code updates as you edit.</div>
+<div id="editor" class="panel">
+<div id="items"></div>
+<button id="add" class="secondary" type="button">＋ Add another image</button>
+<button id="make" type="button">Update preview & QR</button>
+<div class="notice">Important: GitHub Pages is public. Use image links that anyone with the link can view. A photo selected only from your phone cannot be transferred to another phone through this page; first upload it to your public GitHub repository or an image host, then paste its direct image URL here.</div>
+</div>
+<div class="panel">
+<h2 style="font-size:19px;margin:0 0 8px">Shared page preview</h2>
+<div id="preview" class="preview muted">Add an image URL and caption, then tap Update preview & QR.</div>
+</div>
+<div class="panel qrbox">
+<h2 style="font-size:19px;margin:0 0 8px">Scan to open on another phone</h2>
+<div id="qrhint" class="muted">Your QR code will appear here.</div>
+<img id="qr" class="hidden" alt="QR code">
+<div class="small" id="shareurl" style="overflow-wrap:anywhere;margin-top:10px"></div>
+<button id="copy" class="secondary" type="button">Copy sharing link</button>
+</div>
+</div>
+<script>
+const itemsEl=document.getElementById('items');
+function addItem(url='',caption=''){
+ const div=document.createElement('div');div.className='item';
+ div.innerHTML='<label class="field">Direct image URL</label><input class="url" type="url" placeholder="Paste public image URL (https://...)"/><label class="field">Caption</label><textarea class="cap" placeholder="Write a caption..."></textarea><button type="button" class="secondary remove">Remove</button>';
+ div.querySelector('.url').value=url;div.querySelector('.cap').value=caption;
+ div.querySelector('.remove').onclick=()=>{div.remove();if(!itemsEl.children.length)addItem();};itemsEl.appendChild(div);
+}
+function getItems(){return [...itemsEl.querySelectorAll('.item')].map(x=>({url:x.querySelector('.url').value.trim(),caption:x.querySelector('.cap').value.trim()})).filter(x=>x.url);}
+function render(data){const p=document.getElementById('preview');p.innerHTML='';if(!data.length){p.textContent='No images have been added yet.';return;}data.forEach(x=>{const img=document.createElement('img');img.src=x.url;img.alt=x.caption||'Shared image';img.onerror=()=>{img.alt='Image could not be loaded. Check the direct image URL.';};p.appendChild(img);const c=document.createElement('div');c.className='caption';c.textContent=x.caption;p.appendChild(c);});}
+function update(){const data=getItems();if(!data.length){alert('Paste at least one public image URL first.');return;}render(data);const base=location.origin+location.pathname;const link=base+'?data='+encodeURIComponent(JSON.stringify(data));document.getElementById('qr').src='https://api.qrserver.com/v1/create-qr-code/?size=300x300&data='+encodeURIComponent(link);document.getElementById('qr').classList.remove('hidden');document.getElementById('qrhint').textContent='Scan this code with the other phone camera.';document.getElementById('shareurl').textContent=link;document.getElementById('copy').dataset.link=link;}
+document.getElementById('add').onclick=()=>addItem();document.getElementById('make').onclick=update;document.getElementById('copy').onclick=async()=>{const link=document.getElementById('copy').dataset.link;if(!link){alert('Update preview & QR first.');return;}try{await navigator.clipboard.writeText(link);alert('Sharing link copied.');}catch(e){prompt('Copy this sharing link:',link);}};
+try{const params=new URLSearchParams(location.search);const raw=params.get('data');if(raw){const data=JSON.parse(raw);itemsEl.classList.add('hidden');document.getElementById('editor').classList.add('hidden');render(data);document.querySelector('.panel.qrbox').classList.add('hidden');}else addItem();}catch(e){addItem();}
+</script>
+</body>
+</html>
